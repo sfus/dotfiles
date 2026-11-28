@@ -198,6 +198,15 @@ key = "alt+/"                        # next to alt+; and alt+' (the other dagg k
 type = "shell"                       # run in the background; does not occupy the terminal
 command = "dagg html-pane swap"
 
+# dagg agent swap — swap the agent in the dialogue place of a dagg dialogue
+# window (tdd-v6's plan window: planner <-> fixer). Where the workflow declares
+# no alternate agent (tmux, other workflows) it does nothing and logs why to
+# ~/.dagg/logs/toggle-<date>.log.
+[[keys.command]]
+key = "alt+,"                        # next to alt+; alt+' alt+/ (the other dagg keys)
+type = "shell"
+command = "dagg view-pane swap-agent"
+
 # herdr-unread — focus the next agent pane needing attention (blocked > done),
 # cycling within that group on repeated presses.
 [[keys.command]]
