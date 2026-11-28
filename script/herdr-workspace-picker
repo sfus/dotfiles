@@ -2,14 +2,14 @@
 # Fuzzy-pick a herdr workspace that is a dagg session (one that reports a
 # dagg status to the sidebar) and focus it.
 # Rows: workspace label (cut with "…" when long), dagg status and task.
-# Preview: the dagg session description.
+# Preview: the dagg session description, rendered as Markdown by mdcat.
 set -euo pipefail
 
 label_width=36
 
 if [ "${1:-}" = "--preview" ]; then
   # $2: workspace id, $3: full label
-  cd / && dagg describe --session "$3" show 2>/dev/null || true
+  cd / && dagg describe --session "$3" show 2>/dev/null | mdcat --columns "${FZF_PREVIEW_COLUMNS:-80}" - 2>/dev/null || true
   exit 0
 fi
 
