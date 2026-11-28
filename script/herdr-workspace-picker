@@ -1,0 +1,26 @@
+#!/bin/bash
+# Fuzzy-pick a herdr workspace that is a dagg session (one that reports a
+# dagg status to the sidebar) and focus it.
+# Rows: workspace label (cut with "…" when long), dagg status and task.
+# Preview: the dagg session description.
+set -euo pipefail
+
+label_width=36
+
+if [ "${1:-}" = "--preview" ]; then
+  # $2: workspace id, $3: full label
+  cd / && dagg describe --session "$3" show 2>/dev/null || true
+  exit 0
+fi
+
+herdr workspace list |
+  jq -r '.result.workspaces[] | select(.tokens.dagg_status != null) | [.workspace_id, .label, (.tokens.dagg_status // ""), (.tokens.dagg_task // "")] | @tsv' |
+  awk -F'\t' -v w="$label_width" '{
+      l = $2
+      if (length(l) > w) l = substr(l, 1, w - 1) "…"
+      printf "%s\t%s\t%-*s  %s  %s\n", $1, $2, w, l, $3, $4
+    }' |
+  fzf --delimiter='\t' --with-nth=3 --no-sort --prompt='workspace> ' \
+      --preview="$0 --preview {1} {2}" --preview-window='right,45%,wrap' |
+  cut -f1 |
+  xargs -r herdr workspace focus >/dev/null

@@ -120,6 +120,9 @@ ln -sf $DIR/script/cursor_usage.py ~/.local/bin/cursor-usage
 # herdr-unread: focus the next agent pane needing attention (blocked > done)
 ln -sf $DIR/script/herdr-unread ~/.local/bin/herdr-unread
 
+# herdr-workspace-picker: fuzzy-pick a herdr workspace and focus it (ctrl+alt+l)
+ln -sf $DIR/script/herdr-workspace-picker ~/.local/bin/herdr-workspace-picker
+
 # zplug-cache-rebuild: force a clean single-writer regeneration of the zplug
 # cache, then report whether any entry ended up duplicated.
 ln -sf $DIR/script/zplug-cache-rebuild ~/.local/bin/zplug-cache-rebuild

@@ -456,3 +456,15 @@ command = '''cd "$(herdr pane current --current | jq -r '.result.pane.foreground
 width = "90%"
 height = "90%"
 description = "vifm for the focused pane's worktree"
+
+# workspace picker — fuzzy-search the sidebar workspaces that are dagg
+# sessions (those reporting a dagg status; not tabs or panes) and focus the one
+# picked. Each row shows the workspace label and its dagg status; the preview
+# shows the dagg session description (script/herdr-workspace-picker).
+[[keys.command]]
+key = "ctrl+alt+l"                   # beside ctrl+alt+j / ctrl+alt+k (workspace moves)
+type = "popup"
+command = "herdr-workspace-picker"
+width = "90%"
+height = "70%"
+description = "fuzzy-jump to a workspace"
