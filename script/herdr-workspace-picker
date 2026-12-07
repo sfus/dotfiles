@@ -2,6 +2,7 @@
 # Fuzzy-pick a herdr workspace that is a dagg session (one that reports a
 # dagg status to the sidebar) and focus it.
 # Rows: workspace label (cut with "…" when long), dagg status and task.
+# The focused workspace comes first; the rest keep herdr's order.
 # Preview: the dagg session description, rendered as Markdown by mdcat.
 set -euo pipefail
 
@@ -14,7 +15,9 @@ if [ "${1:-}" = "--preview" ]; then
 fi
 
 herdr workspace list |
-  jq -r '.result.workspaces[] | select(.tokens.dagg_status != null) | [.workspace_id, .label, (.tokens.dagg_status // ""), (.tokens.dagg_task // "")] | @tsv' |
+  jq -r '[.result.workspaces[] | select(.tokens.dagg_status != null)]
+         | (map(select(.focused == true)) + map(select(.focused != true)))[]
+         | [.workspace_id, .label, (.tokens.dagg_status // ""), (.tokens.dagg_task // "")] | @tsv' |
   awk -F'\t' -v w="$label_width" '{
       l = $2
       if (length(l) > w) l = substr(l, 1, w - 1) "…"
