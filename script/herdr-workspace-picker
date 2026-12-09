@@ -2,7 +2,9 @@
 # Fuzzy-pick a herdr workspace that is a dagg session (one that reports a
 # dagg status to the sidebar) and focus it.
 # Rows: workspace label (cut with "…" when long), dagg status and task.
-# The focused workspace comes first; the rest keep herdr's order.
+# Order: the focused workspace, then the most recently focused ones, then the
+# rest in herdr's order. The focus history is written by the workspace-history
+# herdr plugin (terminal/herdr/plugins/workspace-history).
 # Preview: the dagg session description, rendered as Markdown by mdcat.
 set -euo pipefail
 
@@ -14,10 +16,25 @@ if [ "${1:-}" = "--preview" ]; then
   exit 0
 fi
 
+# Keep in sync with the history path in
+# terminal/herdr/plugins/workspace-history/record.sh.
+session=$(basename "$(dirname "${HERDR_SOCKET_PATH:-}")")
+case "$session" in '' | . | /) session=default ;; esac
+history_file="${XDG_STATE_HOME:-$HOME/.local/state}/herdr-workspace-history/$session"
+[ -r "$history_file" ] || history_file=/dev/null
+
 herdr workspace list |
-  jq -r '[.result.workspaces[] | select(.tokens.dagg_status != null)]
-         | (map(select(.focused == true)) + map(select(.focused != true)))[]
-         | [.workspace_id, .label, (.tokens.dagg_status // ""), (.tokens.dagg_task // "")] | @tsv' |
+  jq -r --rawfile hist "$history_file" '
+    ($hist | split("\n") | map(select(. != ""))) as $h
+    | [.result.workspaces[] | select(.tokens.dagg_status != null)]
+    | to_entries
+    | sort_by(
+        (.value.workspace_id as $id | $h | index($id)) as $i
+        | if .value.focused == true then [0, 0]
+          elif $i != null then [1, $i]
+          else [2, .key] end)
+    | .[].value
+    | [.workspace_id, .label, (.tokens.dagg_status // ""), (.tokens.dagg_task // "")] | @tsv' |
   awk -F'\t' -v w="$label_width" '{
       l = $2
       if (length(l) > w) l = substr(l, 1, w - 1) "…"

@@ -29,6 +29,21 @@ base, with our own values written on top of it as active lines. Two consequences
 - After editing, confirm the file still parses as TOML:
   `python3 -c "import tomllib;tomllib.load(open('config.toml','rb'))"`
 
+## Plugins
+
+Our own herdr plugins live under `plugins/`, one directory per plugin with its
+`herdr-plugin.toml`. `create_symlink.sh` registers each with `herdr plugin link`
+(re-linking is harmless; it overwrites the same registry entry).
+
+- `workspace-history`: on `workspace.focused`, puts the workspace id at the top of
+  `~/.local/state/herdr-workspace-history/<session>`, which
+  `script/herdr-workspace-picker` sorts by.
+
+herdr copies the manifest into `~/.config/herdr/plugins.json` at link time and reads
+only that copy when it runs a hook. After editing `herdr-plugin.toml`, run
+`herdr plugin link` again; no herdr restart is needed. Scripts the manifest points at
+take effect on their next run.
+
 ## On a herdr upgrade
 
 Diff the new `herdr --default-config` output against this file and fold in the

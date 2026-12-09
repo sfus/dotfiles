@@ -49,6 +49,10 @@ ln -sf $DIR/terminal/herdr/config.toml ~/.config/herdr/config.toml
 # symlink target
 install -d ~/.config/herdr/sounds
 ln -sf $DIR/terminal/herdr/sounds/silent.mp3 ~/.config/herdr/sounds/silent.mp3
+# workspace-history: record the workspace focus order for herdr-workspace-picker
+if command -v herdr >/dev/null; then
+  herdr plugin link $DIR/terminal/herdr/plugins/workspace-history >/dev/null
+fi
 
 # hunk
 install -d ~/.config/hunk

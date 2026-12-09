@@ -1,0 +1,10 @@
+id = "sfus.workspace-history"
+name = "workspace-history"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+platforms = ["macos", "linux"]
+description = "Record the order workspaces were focused in, for herdr-workspace-picker."
+
+[[events]]
+on = "workspace.focused"
+command = ["bash", "record.sh"]
