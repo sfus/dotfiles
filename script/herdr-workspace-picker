@@ -8,7 +8,7 @@
 # Preview: the dagg session description, rendered as Markdown by mdcat.
 set -euo pipefail
 
-label_width=36
+label_width=56
 
 if [ "${1:-}" = "--preview" ]; then
   # $2: workspace id, $3: full label
@@ -41,6 +41,6 @@ herdr workspace list |
       printf "%s\t%s\t%-*s  %s  %s\n", $1, $2, w, l, $3, $4
     }' |
   fzf --height=100% --delimiter='\t' --with-nth=3 --no-sort --prompt='workspace> ' \
-      --preview="$0 --preview {1} {2}" --preview-window='right,45%,wrap' |
+      --preview="$0 --preview {1} {2}" --preview-window='right,34%,wrap' |
   cut -f1 |
   xargs -r herdr workspace focus >/dev/null
