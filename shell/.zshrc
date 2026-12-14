@@ -196,6 +196,25 @@ zplug "Aloxaf/fzf-tab"
 }
 #zplug load --verbose
 
+# In a dagg pane, keep pure from starting its async worker: zsh-async starts
+# it on the first prompt through zpty, which opens one more pseudo-terminal
+# per shell, and a few hundred dagg panes ran macOS out of them
+# (kern.tty.ptmx_max is 511; herdr failed with "failed to openpty" on
+# 2026-12-14). The plugins stay declared and loaded above, so zplug's cache
+# is the same for every shell; only the hooks are taken off and replaced by
+# a synchronous prompt.
+if [[ -n $DAGG_SESSION ]]; then
+  autoload -Uz add-zsh-hook vcs_info
+  add-zsh-hook -d precmd prompt_pure_precmd
+  add-zsh-hook -d preexec prompt_pure_preexec
+  zstyle ':vcs_info:*' enable git
+  zstyle ':vcs_info:git:*' formats ' %F{#999999}%b%f'
+  add-zsh-hook precmd vcs_info
+  setopt prompt_subst
+  PROMPT='%F{#00ff00}%~%f${vcs_info_msg_0_}
+%D{%H:%M} %F{#cccccc}❯%f '
+fi
+
 
 ## PATH
 PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
