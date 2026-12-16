@@ -477,3 +477,26 @@ command = "herdr-workspace-picker"
 width = "90%"
 height = "70%"
 description = "fuzzy-jump to a workspace"
+
+# herdr-pluck — label the paths, SHAs and URLs on screen; typing a label copies
+# it (plugin, see CLAUDE.md).
+[[keys.command]]
+key = "prefix+y"
+type = "plugin_action"
+command = "rmarganti.herdr-pluck.pluck"
+description = "copy a visible token by its hint"
+
+# herdr-pluck — the same labels on URLs only; typing one opens it in the browser.
+[[keys.command]]
+key = "prefix+u"
+type = "plugin_action"
+command = "rmarganti.herdr-pluck.open-url"
+description = "open a visible URL by its hint"
+
+# herdr-flash — search the visible text, jump to a match, select with vim
+# motions and yank (plugin, see CLAUDE.md).
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "youguanxinqing.herdr-flash.flash"
+description = "search, select and yank visible text"

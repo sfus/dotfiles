@@ -44,6 +44,15 @@ only that copy when it runs a hook. After editing `herdr-plugin.toml`, run
 `herdr plugin link` again; no herdr restart is needed. Scripts the manifest points at
 take effect on their next run.
 
+Plugins from GitHub are installed by hand, pinned to a release;
+`create_symlink.sh` does not install them. `config.toml` binds keys to these:
+
+- `herdr plugin install rmarganti/herdr-pluck --ref v0.3.2`: copies or opens what
+  is on screen by a hint. Downloads a prebuilt binary.
+- `herdr plugin install youguanxinqing/herdr-flash --ref v0.4.1`: searches the
+  visible text and yanks a selection. It has no prebuilt binary, so installing and
+  updating it need `cargo` on PATH.
+
 ## On a herdr upgrade
 
 Diff the new `herdr --default-config` output against this file and fold in the
