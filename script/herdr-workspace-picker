@@ -1,6 +1,7 @@
 #!/bin/bash
-# Fuzzy-pick a herdr workspace that is a dagg session (one that reports a
-# dagg status to the sidebar) and focus it.
+# Fuzzy-pick a herdr workspace that is a dagg session and focus it: one that
+# reports a dagg status to the sidebar, or one named in ~/.dagg/active/ (a
+# session with no engine, such as the scheduler, reports no status).
 # Rows: workspace label (cut with "…" when long), dagg status and task.
 # Order: the focused workspace, then the most recently focused ones, then the
 # rest in herdr's order. The focus history is written by the workspace-history
@@ -23,10 +24,13 @@ case "$session" in '' | . | /) session=default ;; esac
 history_file="${XDG_STATE_HOME:-$HOME/.local/state}/herdr-workspace-history/$session"
 [ -r "$history_file" ] || history_file=/dev/null
 
+active=$(ls "${DAGG_HOME:-$HOME/.dagg}/active" 2>/dev/null || true)
+
 herdr workspace list |
-  jq -r --rawfile hist "$history_file" '
+  jq -r --rawfile hist "$history_file" --arg active "$active" '
     ($hist | split("\n") | map(select(. != ""))) as $h
-    | [.result.workspaces[] | select(.tokens.dagg_status != null)]
+    | ($active | split("\n") | map(select(. != ""))) as $a
+    | [.result.workspaces[] | select(.tokens.dagg_status != null or (.label as $l | $a | index($l)))]
     | to_entries
     | sort_by(
         (.value.workspace_id as $id | $h | index($id)) as $i
