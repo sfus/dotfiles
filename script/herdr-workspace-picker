@@ -5,7 +5,8 @@
 # Rows: workspace label (cut with "…" when long), dagg status and task.
 # Order: the focused workspace, then the most recently focused ones, then the
 # rest in herdr's order. The focus history is written by the workspace-history
-# herdr plugin (terminal/herdr/plugins/workspace-history).
+# herdr plugin (terminal/herdr/plugins/workspace-history). A query sorts by match
+# quality first and keeps this order among equal matches.
 # Ctrl-Y copies the full label of the row (the session name) and closes the picker.
 # Preview: the dagg session description, rendered as Markdown by mdcat.
 set -euo pipefail
@@ -45,7 +46,7 @@ herdr workspace list |
       if (length(l) > w) l = substr(l, 1, w - 1) "…"
       printf "%s\t%s\t%-*s  %s  %s\n", $1, $2, w, l, $3, $4
     }' |
-  fzf --height=100% --delimiter='\t' --with-nth=3 --no-sort --prompt='workspace> ' \
+  fzf --height=100% --delimiter='\t' --with-nth=3 --tiebreak=index --prompt='workspace> ' \
       --header='enter: focus  ctrl-y: copy the session name' --color='header:#565f89' \
       --bind='ctrl-y:execute-silent(printf %s {2} | pbcopy)+abort' \
       --preview="$0 --preview {1} {2}" --preview-window='right,34%,wrap' |
