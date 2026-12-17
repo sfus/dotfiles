@@ -7,6 +7,9 @@
 # rest in herdr's order. The focus history is written by the workspace-history
 # herdr plugin (terminal/herdr/plugins/workspace-history). A query sorts by match
 # quality first and keeps this order among equal matches.
+# Ctrl-S cycles through this order, herdr's own, and the session name order. herdr's
+# is the sidebar's: dagg sorts the sidebar by status, sessions waiting for a human
+# first.
 # Ctrl-Y copies the full label of the row (the session name) and closes the picker.
 # Preview: the dagg session description, rendered as Markdown by mdcat.
 set -euo pipefail
@@ -19,6 +22,13 @@ if [ "${1:-}" = "--preview" ]; then
   exit 0
 fi
 
+if [ "${1:-}" = "--toggle" ]; then
+  # fzf exports its prompt, which names the current order, to the commands it runs.
+  case "${FZF_PROMPT:-}" in recent*) next=status ;; status*) next=name ;; *) next=recent ;; esac
+  printf 'change-prompt(%s> )+reload-sync(%s --list %s)\n' "$next" "$0" "$next"
+  exit 0
+fi
+
 # Keep in sync with the history path in
 # terminal/herdr/plugins/workspace-history/record.sh.
 session=$(basename "$(dirname "${HERDR_SOCKET_PATH:-}")")
@@ -28,27 +38,42 @@ history_file="${XDG_STATE_HOME:-$HOME/.local/state}/herdr-workspace-history/$ses
 
 active=$(ls "${DAGG_HOME:-$HOME/.dagg}/active" 2>/dev/null || true)
 
-herdr workspace list |
-  jq -r --rawfile hist "$history_file" --arg active "$active" '
-    ($hist | split("\n") | map(select(. != ""))) as $h
-    | ($active | split("\n") | map(select(. != ""))) as $a
-    | [.result.workspaces[] | select(.tokens.dagg_status != null or (.label as $l | $a | index($l)))]
-    | to_entries
-    | sort_by(
-        (.value.workspace_id as $id | $h | index($id)) as $i
-        | if .value.focused == true then [0, 0]
-          elif $i != null then [1, $i]
-          else [2, .key] end)
-    | .[].value
-    | [.workspace_id, .label, (.tokens.dagg_status // ""), (.tokens.dagg_task // "")] | @tsv' |
-  awk -F'\t' -v w="$label_width" '{
-      l = $2
-      if (length(l) > w) l = substr(l, 1, w - 1) "…"
-      printf "%s\t%s\t%-*s  %s  %s\n", $1, $2, w, l, $3, $4
-    }' |
-  fzf --height=100% --delimiter='\t' --with-nth=3 --tiebreak=index --prompt='workspace> ' \
-      --header='enter: focus  ctrl-y: copy the session name' --color='header:#565f89' \
+# $1: recent, status or name
+list_workspaces() {
+  herdr workspace list |
+    jq -r --rawfile hist "$history_file" --arg active "$active" --arg order "$1" '
+      ($hist | split("\n") | map(select(. != ""))) as $h
+      | ($active | split("\n") | map(select(. != ""))) as $a
+      | [.result.workspaces[] | select(.tokens.dagg_status != null or (.label as $l | $a | index($l)))]
+      | to_entries
+      | if $order == "status" then .
+        elif $order == "name" then sort_by(.value.label)
+        else
+          sort_by(
+            (.value.workspace_id as $id | $h | index($id)) as $i
+            | if .value.focused == true then [0, 0]
+              elif $i != null then [1, $i]
+              else [2, .key] end)
+        end
+      | .[].value
+      | [.workspace_id, .label, (.tokens.dagg_status // ""), (.tokens.dagg_task // "")] | @tsv' |
+    awk -F'\t' -v w="$label_width" '{
+        l = $2
+        if (length(l) > w) l = substr(l, 1, w - 1) "…"
+        printf "%s\t%s\t%-*s  %s  %s\n", $1, $2, w, l, $3, $4
+      }'
+}
+
+if [ "${1:-}" = "--list" ]; then
+  list_workspaces "${2:-recent}"
+  exit 0
+fi
+
+list_workspaces recent |
+  fzf --height=100% --delimiter='\t' --with-nth=3 --tiebreak=index --prompt='recent> ' \
+      --header='enter: focus  ctrl-y: copy the session name  ctrl-s: recent / status / name order' --color='header:#565f89' \
       --bind='ctrl-y:execute-silent(printf %s {2} | pbcopy)+abort' \
+      --bind="ctrl-s:transform:$0 --toggle" --bind='load:first' \
       --preview="$0 --preview {1} {2}" --preview-window='right,34%,wrap' |
   cut -f1 |
   xargs -r herdr workspace focus >/dev/null
